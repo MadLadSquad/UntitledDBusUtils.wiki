@@ -228,4 +228,288 @@ Basic arrays are trivial to push to a message, however complex arrays need to pr
 Example:
 ```cpp
 UDBus::ArrayBuilder complex(message);
+complex << UDBus::BeginStruct
+            << a
+            << expire
+            << UDBus::BeginVariant
+                << UDBus::BeginStruct
+                    << test
+                    << bt
+                << UDBus::EndStruct
+            << UDBus::EndVariant
+            << a
+        << UDBus::EndStruct << UDBus::Next
+        << UDBus::BeginStruct
+            << a
+            << expire
+            << UDBus::BeginVariant
+                << UDBus::BeginStruct
+                    << test
+                    << bt
+                << UDBus::EndStruct
+            << UDBus::EndVariant
+            << a
+        << UDBus::EndStruct << UDBus::Next
+        << UDBus::BeginStruct
+            << a
+            << expire
+            << UDBus::BeginVariant
+                << UDBus::BeginStruct
+                   << test
+                   << bt
+                << UDBus::EndStruct
+            << UDBus::EndVariant
+            << a
+        << UDBus::EndStruct << UDBus::Next;
+
+UDBus::ArrayBuilder complex2(message);
+complex2 << UDBus::BeginDictEntry << a << UDBus::BeginVariant << complex << UDBus::EndVariant << UDBus::EndDictEntry << UDBus::Next
+         << UDBus::BeginDictEntry << a << UDBus::BeginVariant << complex << UDBus::EndVariant << UDBus::EndDictEntry << UDBus::Next
+         << UDBus::BeginDictEntry << a << UDBus::BeginVariant << complex << UDBus::EndVariant << UDBus::EndDictEntry << UDBus::Next
+         << UDBus::BeginDictEntry << a << UDBus::BeginVariant << complex << UDBus::EndVariant << UDBus::EndDictEntry << UDBus::Next
+         << UDBus::BeginDictEntry << a << UDBus::BeginVariant << complex << UDBus::EndVariant << UDBus::EndDictEntry << UDBus::Next;
+
+message << complex2;
+```
+As you can see, dictionaries are appended using the `UDBus::BeginDictEntry` and `UDBus::EndDictEntry` stream modifiers. 
+
+The type of an array is determined by the type of the first element. Once `UDBus::Next` is called, all data after that should be of the same type.
+
+## Sending the message
+To send a message, we need to do the following:
+
+1. Create a `UDBus::PendingCall` object
+1. Send the message
+1. Flush the connection
+1. Get the message reply
+
+### The `UDBus::PendingCall` class
+A pending call represents a method call that hasn't recieved a reply yet. It looks like this:
+```cpp
+class PendingCall
+{
+public:
+    PendingCall() = default;
+
+    operator DBusPendingCall*() noexcept;
+    operator DBusPendingCall**() noexcept;
+
+    void ref(DBusPendingCall* p) noexcept;
+    void ref(PendingCall& p) noexcept;
+
+    void unref() noexcept;
+
+    udbus_bool_t set_notify(DBusPendingCallNotifyFunction function, void* user_data, DBusFreeFunction free_user_data) noexcept;
+
+    void cancel() noexcept;
+    udbus_bool_t get_completed() noexcept;
+
+    void block() noexcept;
+
+    udbus_bool_t set_data(dbus_int32_t slot, void* data, DBusFreeFunction free_data_func) noexcept;
+    void* get_data(dbus_int32_t slot) noexcept;
+
+    ~PendingCall() noexcept;
+};
+```
+
+### Sending a message
+To send a message, we need to call `UDBus::Connection::send_with_reply` and `UDBus::Connection::flush`, like this:
+```cpp
+UDBus::PendingCall pending;
+connection.send_with_reply(message, pending, -1); // Last argument is a milliseconds timeout. -1 for no timeout
+connection.flush();
+```
+After that, we need to block on the pending call and getting the reply as a message:
+```cpp
+pending.block();
+
+UDBus::Message reply;
+reply.pending_call_steal_reply(pending);
+if (reply.get_type() == DBUS_MESSAGE_TYPE_ERROR
+{
+    std::cout << reply.get_error_name() << std::endl;
+    return 2;
+}
+```
+
+## Result
+If successful, running the above program should output the following code in `dbus-monitor`:
+```
+method call time=1716739479.008182 sender=:1.61554 -> destination=com.example.Echo serial=2 path=/com/example/Echo; interface=com.example.Echo; member=Test
+   string "test"
+   uint32 0
+   string "arst"
+   string "a test notification"
+   array [
+      string "default"
+   ]
+   array [
+      uint16 0
+      uint16 1
+      uint16 2
+      uint16 3
+   ]
+   array [
+      dict entry(
+         uint32 0
+         variant             array [
+               struct {
+                  uint32 0
+                  int32 -1
+                  variant                      struct {
+                        string "test"
+                        boolean true
+                     }
+                  uint32 0
+               }
+               struct {
+                  uint32 0
+                  int32 -1
+                  variant                      struct {
+                        string "test"
+                        boolean true
+                     }
+                  uint32 0
+               }
+               struct {
+                  uint32 0
+                  int32 -1
+                  variant                      struct {
+                        string "test"
+                        boolean true
+                     }
+                  uint32 0
+               }
+            ]
+      )
+      dict entry(
+         uint32 0
+         variant             array [
+               struct {
+                  uint32 0
+                  int32 -1
+                  variant                      struct {
+                        string "test"
+                        boolean true
+                     }
+                  uint32 0
+               }
+               struct {
+                  uint32 0
+                  int32 -1
+                  variant                      struct {
+                        string "test"
+                        boolean true
+                     }
+                  uint32 0
+               }
+               struct {
+                  uint32 0
+                  int32 -1
+                  variant                      struct {
+                        string "test"
+                        boolean true
+                     }
+                  uint32 0
+               }
+            ]
+      )
+      dict entry(
+         uint32 0
+         variant             array [
+               struct {
+                  uint32 0
+                  int32 -1
+                  variant                      struct {
+                        string "test"
+                        boolean true
+                     }
+                  uint32 0
+               }
+               struct {
+                  uint32 0
+                  int32 -1
+                  variant                      struct {
+                        string "test"
+                        boolean true
+                     }
+                  uint32 0
+               }
+               struct {
+                  uint32 0
+                  int32 -1
+                  variant                      struct {
+                        string "test"
+                        boolean true
+                     }
+                  uint32 0
+               }
+            ]
+      )
+      dict entry(
+         uint32 0
+         variant             array [
+               struct {
+                  uint32 0
+                  int32 -1
+                  variant                      struct {
+                        string "test"
+                        boolean true
+                     }
+                  uint32 0
+               }
+               struct {
+                  uint32 0
+                  int32 -1
+                  variant                      struct {
+                        string "test"
+                        boolean true
+                     }
+                  uint32 0
+               }
+               struct {
+                  uint32 0
+                  int32 -1
+                  variant                      struct {
+                        string "test"
+                        boolean true
+                     }
+                  uint32 0
+               }
+            ]
+      )
+      dict entry(
+         uint32 0
+         variant             array [
+               struct {
+                  uint32 0
+                  int32 -1
+                  variant                      struct {
+                        string "test"
+                        boolean true
+                     }
+                  uint32 0
+               }
+               struct {
+                  uint32 0
+                  int32 -1
+                  variant                      struct {
+                        string "test"
+                        boolean true
+                     }
+                  uint32 0
+               }
+               struct {
+                  uint32 0
+                  int32 -1
+                  variant                      struct {
+                        string "test"
+                        boolean true
+                     }
+                  uint32 0
+               }
+            ]
+      )
+   ]
 ```
