@@ -1,5 +1,5 @@
 - [Home](https://github.com/MadLadSquad/UntitledDBusUtils/wiki/Home)
 - [Building and configuration](https://github.com/MadLadSquad/UntitledDBusUtils/wiki/Building-and-configuration)
-- Sending a message over DBus
+- [Sending a message over DBus](https://github.com/MadLadSquad/UntitledDBusUtils/wiki/Sending-a-message-over-DBus)
 - Parsing a message reply
 - Building a DBus server
