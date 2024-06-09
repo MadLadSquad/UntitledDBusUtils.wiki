@@ -58,7 +58,8 @@ public:
 ```
 As you can see, the member functions are simply the same functions that the `DBusConnection` type is used in, except as members and without the prefix.
 
-Note the `DBusConnection*` implicit conversion operator. It allows you to pass a class instance to a standard `dbus-1` function that accepts a `DBusConnection*`.
+> [!NOTE]
+> The `DBusConnection*` implicit conversion operator. It allows you to pass a class instance to a standard `dbus-1` function that accepts a `DBusConnection*`.
 
 ### The `UDBus::Error` class
 The `Error` class is also an RAII abstraction on top of `DBusError`. It looks like this:
@@ -173,7 +174,8 @@ public:
 ```
 As you can see, the `UDBus::Message` class also provides an `std::ostream`-style overload for `operator<<` that allows you to easily append data to a message.
 
-Note, functions with a postfix of `_raw` or `_1` are named so due to C++ rules on function overloading. Raw functions, i.e. functions postfixed with `_raw` take a raw `dbus-1` type, instead of our custom type.
+> [!NOTE]
+> Functions with a postfix of `_raw` or `_1` are named so due to C++ rules on function overloading. Raw functions, i.e. functions postfixed with `_raw` take a raw `dbus-1` type, instead of our custom type.
 
 You can also use the implicit conversion operator to pass the underlying `DBusMessage*` to standard `dbus-1` functions.
 
