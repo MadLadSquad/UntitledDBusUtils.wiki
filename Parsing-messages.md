@@ -3,10 +3,14 @@ The library provides 2 ways of parsing a message:
 1. Manual - using message iterators
 1. Automatic - using a predefined schema
 
-## Automatic parsing
+# Automatic parsing
 In most cases, a method call will have a predefined schema for the data that we want to accept. When there is such an arrangement, the library provides a type-safe API for automatically validating a method call with the provided schema and extracting the data correctly.
 
-### Defining a simple schema
+> [!WARNING]
+> The automatic parsing API requires exceptions. Please keep that in mind when interacting with it.
+
+## Defining a schema
+### Simple schema
 A schema is defined using the `UDBus::Type<typename T, typename ...More>` structure and initialising it with references to the variables that you want your application to store the resulting data in.
 
 For example, here's how you define a simple structure:
@@ -91,5 +95,25 @@ However, you also have the option of defining custom containers that will map to
 1. `DEFINE_CUSTOM_VECTOR(type)`
 1. `DEFINE_CUSTOM_MAP(type)`
 
-## Manual parsing
+## Parsing
+In the main loop of your application, you need to call the `UDBus::handleAutomatic` with the names of the interface and method, as well as the schema:
+```cpp
+while(true)
+{
+    UDBus::handleAutomatic(data, "interface", "method");
+}
+```
+Once you're done with using the schema, you can free it using the `UDBus::Type::free` static method.
+
+> [!CAUTION]
+> There is currently no way to cleanly free all data using the destructor of the type structure. Deallocation has to be done manually!
+
+## Error handling
+The automatic parsing API throws a number of exceptions in case of an error:
+
+1. `UDBus::ArgumentNumberMismatch` - Too many or too few arguments provided
+1. `UDBus::ArgumentTypeMismatch` - The type of the data sent over the DBus bus is different then the one, defined in the schema
+1. `UDBus::ArgumentOfInvalidType` - The type of the data sent over the DBus bus is invalid
+
+# Manual parsing
 Coming soon!
