@@ -2,4 +2,4 @@
 - [Building and configuration](https://github.com/MadLadSquad/UntitledDBusUtils/wiki/Building-and-configuration)
 - [Sending a message over DBus](https://github.com/MadLadSquad/UntitledDBusUtils/wiki/Sending-a-message-over-DBus)
 - [Parsing messages](https://github.com/MadLadSquad/UntitledDBusUtils/wiki/Parsing-messages)
-- Bonus: building a server
+- [Bonus: building a server](https://github.com/MadLadSquad/UntitledDBusUtils/wiki/Bonus:-building-a-server)
