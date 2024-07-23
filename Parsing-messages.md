@@ -77,7 +77,7 @@ As you can see, it contains a callback function called `parse` and a function po
 
 The `parse` callback receives the type of the variant as a string and a reference to the `Variant` structure that owns the callback. It should return `true` on success and `false` on failure.
 
-Inside the callback you need to manually parse the variant argument. More information on how to do that can be found [here]().
+Inside the callback you need to manually parse the variant argument. More information on how to do that can be found [here](https://github.com/MadLadSquad/UntitledDBusUtils/wiki/Parsing-messages#manual-parsing).
 
 ### Arrays and dictionaries
 Arrays and dictionaries are parsed automatically, only if and when using the following standard containers:
