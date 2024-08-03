@@ -38,6 +38,13 @@ public:
     void bus_get(DBusBusType type, Error& error) noexcept;
     void bus_get_private(DBusBusType type, Error& error) noexcept;
 
+    [[nodiscard]] int request_name(const char* name, unsigned int flags, Error& error) noexcept;
+
+    udbus_bool_t read_write(int timeout_milliseconds) noexcept;
+    udbus_bool_t read_write_dispatch(int timeout_milliseconds) noexcept;
+
+    Message pop_message() noexcept;
+
     void open(const char* address, Error& error) noexcept;
     void open_private(const char* address, Error& error) noexcept;
 
