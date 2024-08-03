@@ -58,7 +58,7 @@ public:
 
     udbus_bool_t send(Message& message, dbus_uint32_t* client_serial) noexcept;
     udbus_bool_t send_with_reply(Message& message, PendingCall& pending_return, int timeout_milliseconds) noexcept;
-    Message send_with_reply_and_block(Message& message, int timeout_mislliseconds, Error& error) noexcept;
+    Message send_with_reply_and_block(Message& message, int timeout_milliseconds, Error& error) noexcept;
 
     ~Connection() noexcept;
 };
@@ -73,7 +73,7 @@ The `Error` class is also an RAII abstraction on top of `DBusError`. It looks li
 ```cpp
 class Error
 {
-    public:
+public:
     Error();
     explicit Error(const DBusError& err) noexcept;
 
