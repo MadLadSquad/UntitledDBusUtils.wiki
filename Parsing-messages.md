@@ -44,7 +44,7 @@ auto data = UDBus::Type
     s
 };
 ```
-Due to restrictions of the C++ language and our API, we're required to take `lvalue` references. This forces the above code style which is not the prettiest.
+Due to restrictions of the C++ language and our API, we're required to take `lvalue` references. This forces the above code style, which is not the prettiest.
 
 To make the code more structured, you can use the `UDBus::makeStruct` function that will temporarily allocate a struct, which will then be automatically deallocated when the type containing it is freed.
 
@@ -73,13 +73,13 @@ To define a variant type use the `UDBus::Variant` struct. It looks like this:
 ```cpp
 struct Variant
 {
-    std::function<bool(const char*, Variant&)> parse = [](const char*, Variant&) -> bool { return false; };
+    std::function<bool(UDBus::Iterator&, Variant&)> parse = [](UDBus::Iterator&, Variant&) -> bool { return false; };
     void* userPointer = nullptr;
 };
 ```
 As you can see, it contains a callback function called `parse` and a function pointer that will be passed to it.
 
-The `parse` callback receives the type of the variant as a string and a reference to the `Variant` structure that owns the callback. It should return `true` on success and `false` on failure.
+The `parse` callback receives references to the parent iterator and the `Variant` structure that owns the callback. It should return `true` on success and `false` on failure.
 
 Inside the callback you need to manually parse the variant argument. More information on how to do that can be found [here](https://github.com/MadLadSquad/UntitledDBusUtils/wiki/Parsing-messages#manual-parsing).
 
@@ -90,20 +90,47 @@ Arrays and dictionaries are parsed automatically, only if and when using the fol
 1. `std::map`
 1. `std::unordered_map`
 
-However, you also have the option of defining custom containers that will map to these types using the following macros:
+However, you also have the option of defining custom containers using the following macros:
 
-1. `DEFINE_CUSTOM_VECTOR(type)`
-1. `DEFINE_CUSTOM_MAP(type)`
+1. `UDBUS_USING_CUSTOM_DICT_TYPES`
+1. `UDBUS_USING_CUSTOM_ARRAY_TYPES`
+
+When these macros are not defined, the following 2 functions are part of the `UDBus` namespace:
+```cpp
+template<typename T>
+constexpr bool is_map_type() noexcept
+{
+    if constexpr (is_specialisation_of<std::unordered_map, T>{} || is_specialisation_of<std::map, T>{})
+        return true;
+    return false;
+}
+
+template<typename T>
+constexpr bool is_array_type() noexcept
+{
+    if constexpr (is_specialisation_of<std::vector, T>{})
+        return true;
+    return false;
+}
+```
+When the macros are defined, you should redefine these functions in the `UDBus` namespace, and you should change your code so that it returns `true` on the appropriate types.
+
+> [!CAUTION]
+> A complex array, i.e. an array of type similar to `std::vector<UDBus::Struct<...>>`, has its data internally heap-allocated, so after usage you need to call the static `UDBus::Type::destroyComplexArray` function in order to not cause a memory leak.
+
+> [!CAUTION]
+> A dictionary with a complex value, i.e. a dictionary of type similar to `std::map<SimpleKey, UDBus::Struct<...>>`, has its data internally heap-allocated, so after usage you need to call the static `UDBus::Type::destroyComplexDictionary` function in order to not cause a memory leak.
+
 
 ## Parsing
 In the main loop of your application, you need to call the `UDBus::handleAutomatic` with the names of the interface and method, as well as the schema:
 ```cpp
 while(true)
 {
-    UDBus::handleAutomatic(data, "interface", "method");
+    UDBus::handleMethodCall("interface", "method", data);
 }
 ```
-Once you're done with using the schema, you can free it using the `UDBus::Type::free` static method.
+Once you're done with using the schema, you can free it using the `UDBus::Type::destroy` static method.
 
 > [!CAUTION]
 > There is currently no way to cleanly free all data using the destructor of the type structure. Deallocation has to be done manually!
@@ -112,8 +139,41 @@ Once you're done with using the schema, you can free it using the `UDBus::Type::
 The automatic parsing API throws a number of exceptions in case of an error:
 
 1. `UDBus::ArgumentNumberMismatch` - Too many or too few arguments provided
-1. `UDBus::ArgumentTypeMismatch` - The type of the data sent over the DBus bus is different then the one, defined in the schema
+1. `UDBus::ArgumentTypeMismatch` - The type of the data sent over the DBus bus is different from the one, defined in the schema
 1. `UDBus::ArgumentOfInvalidType` - The type of the data sent over the DBus bus is invalid
 
 # Manual parsing
-Coming soon!
+Manual parsing is done using the `UDBus::Iterator` class. When parsing a message, the `get*` methods are used. Example of parsing an array of structures:
+```cpp
+UDBus::Iterator it, arrayIt;
+it.setGet(reply, arrayIt, true);
+        
+if (it.get_arg_type() == DBUS_TYPE_ARRAY)
+{
+    it.recurse();
+            
+    while (arrayIt.get_arg_type() == DBUS_TYPE_STRUCT)
+    {
+        UDBus::Iterator structIt;
+        arrayIt.setGet(reply, structIt, false);
+        arrayIt.recurse();
+                
+        char* id;
+        char* userName;
+                
+        structIt.get_basic(&id);
+        structIt.next();
+        structIt.next();
+        structIt.get_basic(&userName);
+                
+        if (username == userName)
+        {
+            sessionID = id;
+            break;
+        }
+         arrayIt.next();
+    }
+}
+```
+> [!CAUTION]
+> Calling `setGet` with the last argument being `true` should only be done when you're parsing the whole data tree. If you're parsing manually with a provided parent iterator(mostly when parsing `Variant` types), you SHOULD ALWAYS call it with `false`.
