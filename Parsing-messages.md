@@ -69,7 +69,7 @@ auto data = UDBus::Type
 > The `UDBus::Struct` type is actually a child of the `UDBus::Type` type. You may use this to your advantage in some scenarios.
 
 ### Variants
-To define a variant type use the `UDBus::Variant` struct. It looks like this:
+To define a variant type, use the `UDBus::Variant` struct. It looks like this:
 ```cpp
 struct Variant
 {
@@ -81,7 +81,7 @@ As you can see, it contains a callback function called `parse` and a function po
 
 The `parse` callback receives references to the parent iterator and the `Variant` structure that owns the callback. It should return `true` on success and `false` on failure.
 
-Inside the callback you need to manually parse the variant argument. More information on how to do that can be found [here](https://github.com/MadLadSquad/UntitledDBusUtils/wiki/Parsing-messages#manual-parsing).
+Inside the callback, you need to manually parse the variant argument. More information on how to do that can be found [here](https://github.com/MadLadSquad/UntitledDBusUtils/wiki/Parsing-messages#manual-parsing).
 
 ### Arrays and dictionaries
 Arrays and dictionaries are parsed automatically, only if and when using the following standard containers:
@@ -121,6 +121,21 @@ When the macros are defined, you should redefine these functions in the `UDBus` 
 > [!CAUTION]
 > A dictionary with a complex value, i.e. a dictionary of type similar to `std::map<SimpleKey, UDBus::Struct<...>>`, has its data internally heap-allocated, so after usage you need to call the static `UDBus::Type::destroyComplexDictionary` function in order to not cause a memory leak.
 
+### Skipping certain types
+If you want to skip getting the value from a certain type, you can call the `UDBus::ignore()` function when constructing the instance of the `Type<...>` struct.
+
+For example, if receiving a message with a signature of `iis`, you can skip the second integer like this:
+```cpp
+auto type = UDBus::Type
+{
+    a,
+    UDBus::ignore(),
+    b,
+};
+```
+
+> [!NOTE]
+> The number of fields of the schema and the data received over the dbus bus should still match when `UDBus::ignore()` is called as the last variable of the `Type<...>` instance.
 
 ## Parsing
 In the main loop of your application, you need to call the `UDBus::handleAutomatic` with the names of the interface and method, as well as the schema:
