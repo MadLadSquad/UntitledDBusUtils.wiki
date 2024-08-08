@@ -73,13 +73,12 @@ To define a variant type, use the `UDBus::Variant` struct. It looks like this:
 ```cpp
 struct Variant
 {
-    std::function<bool(UDBus::Iterator&, Variant&)> parse = [](UDBus::Iterator&, Variant&) -> bool { return false; };
-    void* userPointer = nullptr;
+    std::function<bool(UDBus::Iterator&, void*)> parse = [](UDBus::Iterator&, void*) -> bool { return false; };
 };
 ```
-As you can see, it contains a callback function called `parse` and a function pointer that will be passed to it.
+The `parse` callback receives references to the parent iterator and a `void*` user pointer. It should return `true` on success and `false` on failure.
 
-The `parse` callback receives references to the parent iterator and the `Variant` structure that owns the callback. It should return `true` on success and `false` on failure.
+To set the user pointer, use call the `UDBus::Message::setUserPointer()` method.
 
 Inside the callback, you need to manually parse the variant argument. More information on how to do that can be found [here](https://github.com/MadLadSquad/UntitledDBusUtils/wiki/Parsing-messages#manual-parsing).
 
