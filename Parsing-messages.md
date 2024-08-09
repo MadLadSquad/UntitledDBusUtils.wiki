@@ -171,11 +171,23 @@ Once you're done with using the schema, you can free it using the `UDBus::Type::
 > There is currently no way to cleanly free all data using the destructor of the type structure. Deallocation has to be done manually!
 
 ## Error handling
-The automatic parsing API throws a number of exceptions in case of an error:
-
-1. `UDBus::ArgumentNumberMismatch` - Too many or too few arguments provided
-1. `UDBus::ArgumentTypeMismatch` - The type of the data sent over the DBus bus is different from the one, defined in the schema
-1. `UDBus::ArgumentOfInvalidType` - The type of the data sent over the DBus bus is invalid
+The `UDBus::Message::handleMethodCall` function returns an enum of type `UDBus::MessageGetResult`, which looks like this:
+```cpp
+enum MessageGetResult
+{
+    RESULT_SUCCESS,
+    RESULT_MORE_FIELDS_THAN_REQUIRED,
+    RESULT_LESS_FIELDS_THAN_REQUIRED,
+    RESULT_INVALID_BASIC_TYPE,
+    RESULT_INVALID_STRUCT_TYPE,
+    RESULT_INVALID_ARRAY_TYPE,
+    RESULT_INVALID_DICTIONARY_TYPE,
+    RESULT_INVALID_DICTIONARY_KEY,
+    RESULT_INVALID_VARIANT_TYPE,
+    RESULT_INVALID_VARIANT_PARSING,
+};
+```
+You can check against it to see if any errors occurred during the parsing stage.
 
 # Manual parsing
 Manual parsing is done using the `UDBus::Iterator` class. When parsing a message, the `get*` methods are used. Example of parsing an array of structures:
