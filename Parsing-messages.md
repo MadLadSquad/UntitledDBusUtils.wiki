@@ -120,6 +120,27 @@ When the macros are defined, you should redefine these functions in the `UDBus` 
 > [!CAUTION]
 > A dictionary with a complex value, i.e. a dictionary of type similar to `std::map<SimpleKey, UDBus::Struct<...>>`, has its data internally heap-allocated, so after usage you need to call the static `UDBus::Type::destroyComplexDictionary` function in order to not cause a memory leak.
 
+### Arrays and dictionaries of variants
+To be able to parse an array or dictionary of variants, you need to provide a template. To do that, use the `UDBus::associateWithVariant` function:
+```cpp
+std::unordered_map<int, UDBus::Variant> v;
+
+auto data = UDBus::Type
+{
+    UDBus::associateWithVariant(v, UDBus::makeVariant
+    (
+        UDBus::Variant
+        {
+            .f = [](UDBus::Iterator& it, void* v) -> bool
+            {
+                std::cout << "Array with variant" << std::endl;
+                return true;
+            }
+        }
+    ))
+};
+```
+
 ### Skipping certain types
 If you want to skip getting the value from a certain type, you can call the `UDBus::ignore()` function when constructing the instance of the `Type<...>` struct.
 
