@@ -115,10 +115,13 @@ constexpr bool is_array_type() noexcept
 When the macros are defined, you should redefine these functions in the `UDBus` namespace, and you should change your code so that it returns `true` on the appropriate types.
 
 > [!CAUTION]
-> A complex array, i.e. an array of type similar to `std::vector<UDBus::Struct<...>>`, has its data internally heap-allocated, so after usage you need to call the static `UDBus::Type::destroyComplexArray` function in order to not cause a memory leak.
+> A complex array, i.e. an array of type similar to `std::vector<UDBus::Struct<...>>`, has its data internally heap-allocated, so after usage you need to call the static `UDBus::Type<...>::destroyComplex` function in order to not cause a memory leak.
 
 > [!CAUTION]
-> A dictionary with a complex value, i.e. a dictionary of type similar to `std::map<SimpleKey, UDBus::Struct<...>>`, has its data internally heap-allocated, so after usage you need to call the static `UDBus::Type::destroyComplexDictionary` function in order to not cause a memory leak.
+> A complex dictionary, i.e. a dictionary with a complex value with a type similar to `std::map<int, UDBus::Struct<...>>`, has its data internally heap-allocated, so after usage you need to call the static `UDBus::Type<...>::destroyComplex` function in order to not cause a memory leak.
+
+> [!TIP]
+> To call `UDBus::Type<...>::destroyComplex`, you can use the `.` syntax. For example, if we have `UDBus::Type<...> t;` we can use `t.destroyComplex(array);`. Alternatively, you can use the `::` syntax to silence linter warnings, caused by using the `.` syntax on a static member like this: `decltype(t)::destroyComplex(array)`.
 
 ### Arrays and dictionaries of variants
 To be able to parse an array or dictionary of variants, you need to provide a template. To do that, use the `UDBus::associateWithVariant` function:
@@ -170,12 +173,16 @@ Once you're done with using the schema, you can free it using the `UDBus::Type::
 > [!CAUTION]
 > There is currently no way to cleanly free all data using the destructor of the type structure. Deallocation has to be done manually!
 
+> [!TIP]
+> To call `UDBus::Type<...>::destroy`, you can use the `.` syntax. For example, if we have `UDBus::Type<...> t;` we can use `t.destroy(t);`. Alternatively, you can use the `::` syntax to silence linter warnings, caused by using the `.` syntax on a static member like this: `decltype(t)::destroy(t)`.
+
 ## Error handling
 The `UDBus::Message::handleMethodCall` function returns an enum of type `UDBus::MessageGetResult`, which looks like this:
 ```cpp
 enum MessageGetResult
 {
     RESULT_SUCCESS,
+    RESULT_NOT_CALLED,
     RESULT_MORE_FIELDS_THAN_REQUIRED,
     RESULT_LESS_FIELDS_THAN_REQUIRED,
     RESULT_INVALID_BASIC_TYPE,
@@ -188,6 +195,9 @@ enum MessageGetResult
 };
 ```
 You can check against it to see if any errors occurred during the parsing stage.
+
+> [!NOTE]
+> Note that `RESULT_NOT_CALLED` is not an error. It is just there to signal that the method or signal has not been called.
 
 # Manual parsing
 Manual parsing is done using the `UDBus::Iterator` class. When parsing a message, the `get*` methods are used. Example of parsing an array of structures:
