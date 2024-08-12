@@ -142,6 +142,12 @@ public:
     void new_error(Message& reply_to, const char* error_name, const char* error_message) noexcept;
     void new_error_raw(DBusMessage* reply_to, const char* error_name, const char* error_message) noexcept;
 
+    template<typename T, typename... T2>
+    MessageGetResult handleMethodCall(const char* interface, const char* method, Type<T, T2...>& t) noexcept;
+
+    template<typename T, typename... T2>
+    MessageGetResult handleSignal(const char* interface, const char* method, Type<T, T2...>& t) noexcept;
+
     void copy(Message& reply_to) noexcept;
     void copy(DBusMessage* reply_to) noexcept;
 
@@ -153,6 +159,10 @@ public:
     void demarshal(const char* str, int len, DBusError* error) noexcept;
 
     void pending_call_steal_reply(DBusPendingCall* pending) noexcept;
+
+    udbus_bool_t is_valid() noexcept;
+    udbus_bool_t is_method_call(const char* iface, const char* method) noexcept;
+    udbus_bool_t is_signal(const char* iface, const char* method) noexcept;
 
     int get_type() noexcept;
 
@@ -177,6 +187,8 @@ public:
 
     template<typename T>
     void append(const std::vector<T>& t) noexcept;
+
+    void setUserPointer(void* ptr) noexcept;
 };
 ```
 As you can see, the `UDBus::Message` class also provides an `std::ostream`-style overload for `operator<<` that allows you to easily append data to a message.
