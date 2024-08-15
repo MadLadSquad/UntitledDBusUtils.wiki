@@ -163,6 +163,18 @@ auto type = UDBus::Type
 > [!NOTE]
 > The number of fields of the schema and the data received over the dbus bus should still match when `UDBus::ignore()` is called as the last variable of the `Type<...>` instance.
 
+### Bumping the size of a type
+Types should always have more than 2 types in the variadic list, however you may have a situation where you want to parse only 1 item. To do that, you can use the `UDBus::bump` utility function to bump the size of the `Type<...>` structure.
+
+For example:
+```cpp
+auto type = UDBus::Type
+{
+    a,
+    UDBus::bump(),
+};
+```
+
 ## Parsing calls to a server
 In the main loop of your application, you need to call the `UDBus::handleAutomatic` with the names of the interface and method, as well as the schema:
 ```cpp
