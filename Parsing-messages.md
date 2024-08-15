@@ -163,7 +163,7 @@ auto type = UDBus::Type
 > [!NOTE]
 > The number of fields of the schema and the data received over the dbus bus should still match when `UDBus::ignore()` is called as the last variable of the `Type<...>` instance.
 
-## Parsing
+## Parsing calls to a server
 In the main loop of your application, you need to call the `UDBus::handleAutomatic` with the names of the interface and method, as well as the schema:
 ```cpp
 while(true)
@@ -178,6 +178,9 @@ Once you're done with using the schema, you can free it using the `UDBus::Type::
 
 > [!TIP]
 > To call `UDBus::Type<...>::destroy`, you can use the `.` syntax. For example, if we have `UDBus::Type<...> t;` we can use `t.destroy(t);`. Alternatively, you can use the `::` syntax to silence linter warnings, caused by using the `.` syntax on a static member like this: `decltype(t)::destroy(t)`.
+
+## Parsing a generic message
+You can also parse a generic message in the same way using the `UDBus::Message::handleMessage` member function.
 
 ## Error handling
 The `UDBus::Message::handleMethodCall` function returns an enum of type `UDBus::MessageGetResult`, which looks like this:
