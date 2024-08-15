@@ -144,6 +144,9 @@ auto data = UDBus::Type
 };
 ```
 
+### Object paths
+Object paths are represented as strings of type `char*` or `const char*`. The library does no validation for these types.
+
 ### Skipping certain types
 If you want to skip getting the value from a certain type, you can call the `UDBus::ignore()` function when constructing the instance of the `Type<...>` struct.
 
