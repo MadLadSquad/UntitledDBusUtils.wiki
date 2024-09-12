@@ -6,9 +6,6 @@ The library provides 2 ways of parsing a message:
 # Automatic parsing
 In most cases, a method call will have a predefined schema for the data that we want to accept. When there is such an arrangement, the library provides a type-safe API for automatically validating a method call with the provided schema and extracting the data correctly.
 
-> [!WARNING]
-> The automatic parsing API requires exceptions. Please keep that in mind when interacting with it.
-
 ## Defining a schema
 ### Simple schema
 A schema is defined using the `UDBus::Type<typename T, typename ...More>` structure and initialising it with references to the variables that you want your application to store the resulting data in.
