@@ -70,14 +70,70 @@ To define a variant type, use the `UDBus::Variant` struct. It looks like this:
 ```cpp
 struct Variant
 {
-    std::function<bool(UDBus::Iterator&, void*)> parse = [](UDBus::Iterator&, void*) -> bool { return false; };
+        std::function<bool(Message&, Iterator&, void**, void*)> parse = [](Message&, Iterator&, void**, void*) -> bool { return true; };
+        void* data = nullptr;
 };
 ```
-The `parse` callback receives references to the parent iterator and a `void*` user pointer. It should return `true` on success and `false` on failure.
+The `parse` callback is called when the variant is encountered and allows you to apply both an automatic and manual parsing strategy.
 
-To set the user pointer, use call the `UDBus::Message::setUserPointer()` method.
+It gets the following arguments:
 
-Inside the callback, you need to manually parse the variant argument. More information on how to do that can be found [here](https://github.com/MadLadSquad/UntitledDBusUtils/wiki/Parsing-messages#manual-parsing).
+1. A reference to the current message
+1. A reference to the current parent iterator
+1. A pointer to the `data` member of the `Variant` struct. You can use this to store any data produced by the `parse` callback.
+1. A user pointer which can be set using `UDBus::Message::setUserPointer()`
+
+Automatic parsing can be done by calling `UDBus::Message::handleMessage()` method with a reference to an instance of `UDBus::Type` and a pointer to the current parent iterator. For example:
+```cpp
+UDBus::Variant
+{
+    .parse = [](UDBus::Message& message, UDBus::Iterator& it, void** v, void*) -> bool
+    {
+        auto* variantStruct = new VariantStructure{};
+     
+        auto integer = UDBus::Type
+        {
+            variantStruct->integer,
+            UDBus::bump()
+        };
+   
+        auto string = UDBus::Type
+        {
+            variantStruct->string,
+            UDBus::bump()
+        };
+   
+        UDBus::Type structure
+        {
+            UDBus::makeStruct(UDBus::Struct{
+                variantStruct->structure.a,
+                variantStruct->structure.b,
+                variantStruct->structure.f
+            }),
+            UDBus::bump()
+        };
+   
+        if (message.handleMessage(integer, &it) == UDBus::RESULT_SUCCESS)
+            variantStruct->type = VARIANT_TYPE_INT;
+        else if (message.handleMessage(string, &it) == UDBus::RESULT_SUCCESS)
+            variantStruct->type = VARIANT_TYPE_STRING;
+        else if (message.handleMessage(structure, &it) == UDBus::RESULT_SUCCESS)
+            variantStruct->type = VARIANT_TYPE_STRUCT;
+        else
+            variantStruct->type = VARIANT_TYPE_NONE;
+   
+        UDBUS_FREE_TYPE(integer);
+        UDBUS_FREE_TYPE(string);
+        UDBUS_FREE_TYPE(structure);
+   
+        *v = variantStruct;
+        return true;
+    }
+}
+```
+Code like this can be used to conditionally deserialise into multiple variant templates easily and efficientlly.
+
+Information on doing manual parsing can be found [here](https://github.com/MadLadSquad/UntitledDBusUtils/wiki/Parsing-messages#manual-parsing).
 
 ### Arrays and dictionaries
 Arrays and dictionaries are parsed automatically, only if and when using the following standard containers:
@@ -131,7 +187,7 @@ auto data = UDBus::Type
     (
         UDBus::Variant
         {
-            .f = [](UDBus::Iterator& it, void* v) -> bool
+            .parse = [](UDBus::Message& message, UDBus::Iterator& it, void** v, void*) -> bool
             {
                 std::cout << "Array with variant" << std::endl;
                 return true;
@@ -180,7 +236,7 @@ while(true)
     UDBus::handleMethodCall("interface", "method", data);
 }
 ```
-Once you're done with using the schema, you can free it using the `UDBus::Type::destroy` static method.
+Once you're done with using the schema, you can free it using the `UDBus::Type::destroy` static method. We also provide the shorthand macro `UDBUS_FREE_TYPE(schema)` that makes your code prettier.
 
 > [!CAUTION]
 > There is currently no way to cleanly free all data using the destructor of the type structure. Deallocation has to be done manually!
@@ -189,7 +245,18 @@ Once you're done with using the schema, you can free it using the `UDBus::Type::
 > To call `UDBus::Type<...>::destroy`, you can use the `.` syntax. For example, if we have `UDBus::Type<...> t;` we can use `t.destroy(t);`. Alternatively, you can use the `::` syntax to silence linter warnings, caused by using the `.` syntax on a static member like this: `decltype(t)::destroy(t)`.
 
 ## Parsing a generic message
-You can also parse a generic message in the same way using the `UDBus::Message::handleMessage` member function.
+You can also parse a generic message in the same way using the `UDBus::Message::handleMessage` member function. It looks like this:
+```cpp
+template<typename T, typename... T2>
+MessageGetResult handleMessage(Type<T, T2...>& t, UDBus::Iterator* iterator = nullptr) noexcept;
+```
+The first argument is the required data schema. The second argument is an optional pointer to an iterator. Provide a valid pointer if you're parsing a part of an existing message.
+
+> [!CAUTION]
+> The iterator pointer should be null only when you intend to wipe the current message's entire parsing state for the purpose of parsing an 
+> entire message from the beginning.
+>
+> So for example, if you're parsing a variant type as part of an existing message you should always provide the current iterator you get from > the `parse` callback as an argument to the `handleMessage` function. Otherwise bad things will happen.
 
 ## Error handling
 The `UDBus::Message::handleMethodCall` function returns an enum of type `UDBus::MessageGetResult`, which looks like this:
