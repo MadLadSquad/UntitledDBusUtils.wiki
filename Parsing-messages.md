@@ -316,3 +316,205 @@ if (it.get_arg_type() == DBUS_TYPE_ARRAY)
 ```
 > [!CAUTION]
 > Calling `setGet` with the last argument being `true` should only be done when you're parsing the whole data tree. If you're parsing manually with a provided parent iterator(mostly when parsing `Variant` types), you SHOULD ALWAYS call it with `false`.
+
+# Example application
+Here is the source code to an example demo application:
+```cpp
+#include "UntitledDBusUtils/DBusUtils.hpp"
+#include <iostream>
+
+struct NestedStructure2
+{
+    std::vector<int> vector{};
+    std::map<const char*, UDBus::Variant> map{};
+};
+
+struct NestedStructure
+{
+    NestedStructure2 structure1{};
+    double f{};
+    int i{};
+};
+
+struct TestingStructure
+{
+    int integer{};
+    udbus_bool_t boolean{};
+    const char* string{};
+    NestedStructure nestedStructure{};
+};
+
+enum VariantType
+{
+    VARIANT_TYPE_INT,
+    VARIANT_TYPE_STRING,
+    VARIANT_TYPE_STRUCT,
+    VARIANT_TYPE_NONE
+};
+
+struct VariantStructure
+{
+    VariantType type{};
+    union
+    {
+        int integer;
+        const char* string;
+        struct
+        {
+            int a{};
+            udbus_bool_t b{};
+            double f{};
+        } structure{};
+    };
+};
+
+// Quick and dirty printing for debug
+void printStruct(const TestingStructure& s)
+{
+    std::cout << "Integer: " << s.integer << std::endl;
+    std::cout << "String: " << s.string << std::endl;
+    std::cout << "Boolean: " << std::boolalpha << s.boolean << std::endl;
+
+    // Nested Structure 1
+    std::cout << "NestedStructure {" << std::endl;
+
+    std::cout << "    Integer: " << s.nestedStructure.i << std::endl;
+    std::cout << "    Float: " << s.nestedStructure.f << std::endl;
+
+    // Nested Structure 2
+    std::cout << "    NestedStructure2 {" << std::endl;
+    std::cout << "        Array: [ ";
+
+    std::string_view sep;
+    for (const auto a : s.nestedStructure.structure1.vector) {
+        std::cout << sep << a;
+        sep = ", ";
+    }
+    std::cout << " ]" << std::endl;
+
+    std::cout << "        Dictionary {" << std::endl;
+    for (auto& a : s.nestedStructure.structure1.map)
+    {
+        std::cout << "            " << a.first << ": ";
+        auto* vs = static_cast<VariantStructure*>(a.second.data);
+        if (vs->type == VARIANT_TYPE_INT)
+            std::cout << vs->integer << std::endl;
+        else if (vs->type == VARIANT_TYPE_STRING)
+            std::cout << vs->string << std::endl;
+        else if (vs->type == VARIANT_TYPE_STRUCT)
+            std::cout << "{ " << vs->structure.a << ", " << vs->structure.b << ", " << vs->structure.f << " }" << std::endl;
+        delete vs;
+    }
+    std::cout << "        }" << std::endl;
+    std::cout << "    }" << std::endl;
+    std::cout << "}" << std::endl;
+}
+
+int deserialise()
+{
+    UDBus::Connection connection{};
+	
+    UDBus::Error error{};
+    connection.bus_get(DBUS_BUS_SESSION, error);
+    if (error.is_set())
+    {
+        std::cout << "Couldn't connect to the session bus" << std::endl;
+        return 1;
+    }
+
+    const auto result = connection.request_name("org.test.Test", DBUS_NAME_FLAG_REPLACE_EXISTING, error);
+    if (result != DBUS_REQUEST_NAME_REPLY_PRIMARY_OWNER)
+    {
+        std::cout << "Not primary owner of the name" << std::endl;
+        return 2;
+    }
+
+    TestingStructure s{};
+
+    auto schema = UDBus::Type
+    {
+        s.integer,
+        s.boolean,
+        s.string,
+        UDBus::makeStruct(UDBus::Struct{
+            UDBus::makeStruct(UDBus::Struct{
+                s.nestedStructure.structure1.vector,
+                UDBus::associateWithVariant(s.nestedStructure.structure1.map, UDBus::makeVariant(
+                UDBus::Variant{
+                    .parse = [](UDBus::Message& message, UDBus::Iterator& it, void** v, void*) -> bool
+                    {
+                        auto* variantStruct = new VariantStructure{};
+
+                        auto integer = UDBus::Type
+                        {
+                            variantStruct->integer,
+                            UDBus::bump()
+                        };
+
+                        auto string = UDBus::Type
+                        {
+                            variantStruct->string,
+                            UDBus::bump()
+                        };
+
+                        UDBus::Type structure
+                        {
+                            UDBus::makeStruct(UDBus::Struct{
+                                variantStruct->structure.a,
+                                variantStruct->structure.b,
+                                variantStruct->structure.f
+                            }),
+                            UDBus::bump()
+                        };
+
+                        if (message.handleMessage(integer, &it) == UDBus::RESULT_SUCCESS)
+                            variantStruct->type = VARIANT_TYPE_INT;
+                        else if (message.handleMessage(string, &it) == UDBus::RESULT_SUCCESS)
+                            variantStruct->type = VARIANT_TYPE_STRING;
+                        else if (message.handleMessage(structure, &it) == UDBus::RESULT_SUCCESS)
+                            variantStruct->type = VARIANT_TYPE_STRUCT;
+                        else
+                            variantStruct->type = VARIANT_TYPE_NONE;
+
+                        UDBUS_FREE_TYPE(integer);
+                        UDBUS_FREE_TYPE(string);
+                        UDBUS_FREE_TYPE(structure);
+
+                        *v = variantStruct;
+                        return true;
+                    }
+                }))		
+            }),
+            s.nestedStructure.f,
+            s.nestedStructure.i
+        })
+    };
+    
+    while (true)
+    {
+        (void)connection.read_write(0);
+        auto message = connection.pop_message();
+
+        if (!message.is_valid())
+            continue;
+
+        if (message.handleMethodCall("org.test.Test", "Test", schema) != UDBus::RESULT_NOT_CALLED)
+        {
+            printStruct(s);
+            UDBUS_FREE_TYPE(schema);
+            return 0;
+        }
+
+        message.unref();
+    }
+}
+
+int main()
+{
+    return deserialise();
+}
+```
+When you run this application you can test it by sending a message using the following command:
+```
+user $ gdbus call --session --dest org.test.Test --object-path /org/test/Test --method org.test.Test.Test --timeout=1 1 true "Hello, World!" "(([1,2,3,4],{'Key 1':<1>,'Key 2':<'Value 2'>,'Key 3':<(1, true, 0.5)>}),0.75,5)"
+```
