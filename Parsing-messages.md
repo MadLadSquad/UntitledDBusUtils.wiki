@@ -136,42 +136,23 @@ Code like this can be used to conditionally deserialise into multiple variant te
 Information on doing manual parsing can be found [here](https://github.com/MadLadSquad/UntitledDBusUtils/wiki/Parsing-messages#manual-parsing).
 
 ### Arrays and dictionaries
-Arrays and dictionaries are parsed automatically, only if and when using the following standard containers:
+Arrays and dictionaries are matched and parsed automatically as long as they match the following criteria:
 
-1. `std::vector`
-1. `std::map`
-1. `std::unordered_map`
+- Sequences
+  - Must define `T::value_type` and `T::iterator` as typedefs
+  - Must have a `T::data()` method that returns a `T::value_type*`
+  - Must have a constant `T::data()` method that returns a `const T::value_type*`
+  - Must have a `T::clear()` method that returns `void`
+  - Must have a `T::emplace_back()` method that accepts both 0 arguments and an argument of type `T::value_type`
+- Dictionaries
+  - Must define `T::key_type`, `T::mapped_type`, `T::value_type` and `T::iterator` as typedefs
+  - Must have a `T::clear()` method that returns `void`
+  - Must have a `T::emplace()` method that accepts both 0 arguments and an argument of type `T::value_type`
 
-However, you also have the option of defining custom containers using the following macros:
-
-1. `UDBUS_USING_CUSTOM_DICT_TYPES`
-1. `UDBUS_USING_CUSTOM_ARRAY_TYPES`
-
-When these macros are not defined, the following 2 functions are part of the `UDBus` namespace:
-```cpp
-template<typename T>
-constexpr bool is_map_type() noexcept
-{
-    if constexpr (is_specialisation_of<std::unordered_map, T>{} || is_specialisation_of<std::map, T>{})
-        return true;
-    return false;
-}
-
-template<typename T>
-constexpr bool is_array_type() noexcept
-{
-    if constexpr (is_specialisation_of<std::vector, T>{})
-        return true;
-    return false;
-}
-```
-When the macros are defined, you should redefine these functions in the `UDBus` namespace, and you should change your code so that it returns `true` on the appropriate types.
+Since these requirements are expressed using the `concepts` feature from C++ 20, any type that matches the requirements correctly will be automatically accepted and parsed, so you will not have to worry about writing any additional adapter code.
 
 > [!CAUTION]
-> A complex array, i.e. an array of type similar to `std::vector<UDBus::Struct<...>>`, has its data internally heap-allocated, so after usage you need to call the static `UDBus::Type<...>::destroyComplex` function in order to not cause a memory leak.
-
-> [!CAUTION]
-> A complex dictionary, i.e. a dictionary with a complex value with a type similar to `std::map<int, UDBus::Struct<...>>`, has its data internally heap-allocated, so after usage you need to call the static `UDBus::Type<...>::destroyComplex` function in order to not cause a memory leak.
+> A sequence or dictionary with a non-primitive value type, will have its data internally heap-allocated, so after usage you need to call the static `UDBus::Type<...>::destroyComplex` function in order to not cause a memory leak.
 
 > [!TIP]
 > To call `UDBus::Type<...>::destroyComplex`, you can use the `.` syntax. For example, if we have `UDBus::Type<...> t;` we can use `t.destroyComplex(array);`. Alternatively, you can use the `::` syntax to silence linter warnings, caused by using the `.` syntax on a static member like this: `decltype(t)::destroyComplex(array)`.
