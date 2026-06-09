@@ -1,5 +1,5 @@
 ## Building and installing
-Building UntitledDBusUtils is simple, simply copy the source code and compile it statically into your application. After that, you need to link to the `dbus-1` C library that you should have installed on your system as part of the `dbus` package. On some distributions, a developer package like `libdbus-1-dev` needs to be installed.
+Building UntitledDBusUtils is simple: copy the source code and compile it statically into your application. After that, you need to link to the `dbus-1` C library that you should have installed on your system as part of the `dbus` package. On some distributions, a developer package like `libdbus-1-dev` needs to be installed.
 
 Users of CMake can also add the library as a submodule.
 

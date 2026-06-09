@@ -63,10 +63,10 @@ public:
     ~Connection() noexcept;
 };
 ```
-As you can see, the member functions are simply the same functions that the `DBusConnection` type is used in, except as members and without the prefix.
+As you can see, the member functions are simply the same functions that the `DBusConnection` type is used with, except as members and without the prefix.
 
 > [!NOTE]
-> The `DBusConnection*` implicit conversion operator. It allows you to pass a class instance to a standard `dbus-1` function that accepts a `DBusConnection*`.
+> Note the `DBusConnection*` implicit conversion operator. It allows you to pass a class instance to a standard `dbus-1` function that accepts a `DBusConnection*`.
 
 ### The `UDBus::Error` class
 The `Error` class is also an RAII abstraction on top of `DBusError`. It looks like this:
@@ -95,7 +95,7 @@ public:
     ~Error();
 };
 ```
-Here, you can also convert the wrapper into its underlying type using the implicit conversion operator
+Here, you can also convert the wrapper into its underlying type using the implicit conversion operator.
 
 ## Establishing a connection
 To establish a connection, simply call `UDBus::Connection::bus_get()` like this:
@@ -322,10 +322,10 @@ To complete your message and make it ready to send, add the `UDBus::EndMessage` 
 ```cpp
 builder << UDBus::EndMessage;
 ```
-Once this is called you can safely destroy your message builder object.
+Once this is called, you can safely destroy your message builder object.
 
 ### The `UDBus::PendingCall` class
-A pending call represents a method call that hasn't recieved a reply yet. It looks like this:
+A pending call represents a method call that hasn't received a reply yet. It looks like this:
 ```cpp
 class PendingCall
 {
@@ -361,7 +361,7 @@ UDBus::PendingCall pending;
 connection.send_with_reply(message, pending, -1); // Last argument is a milliseconds timeout. -1 for no timeout
 connection.flush();
 ```
-After that, we need to block on the pending call and getting the reply as a message:
+After that, we need to block on the pending call and get the reply as a message:
 ```cpp
 pending.block();
 

@@ -131,7 +131,7 @@ UDBus::Variant
     }
 }
 ```
-Code like this can be used to conditionally deserialise into multiple variant templates easily and efficientlly.
+Code like this can be used to conditionally deserialise into multiple variant templates easily and efficiently.
 
 Information on doing manual parsing can be found [here](https://github.com/MadLadSquad/UntitledDBusUtils/wiki/Parsing-messages#manual-parsing).
 
@@ -149,13 +149,13 @@ Arrays and dictionaries are matched and parsed automatically as long as they mat
   - Must have a `T::clear()` method that returns `void`
   - Must have a `T::emplace()` method that accepts both 0 arguments and an argument of type `T::value_type`
 
-Since these requirements are expressed using the `concepts` feature from C++ 20, any type that matches the requirements correctly will be automatically accepted and parsed, so you will not have to worry about writing any additional adapter code.
+Since these requirements are expressed using the `concepts` feature from C++20, any type that matches the requirements correctly will be automatically accepted and parsed, so you will not have to worry about writing any additional adapter code.
 
 > [!CAUTION]
-> A sequence or dictionary with a non-primitive value type, will have its data internally heap-allocated, so after usage you need to call the static `UDBus::Type<...>::destroyComplex` function in order to not cause a memory leak.
+> A sequence or dictionary with a non-primitive value type will have its data internally heap-allocated, so after usage you need to call the static `UDBus::Type<...>::destroyComplex` function in order to avoid a memory leak.
 
 > [!TIP]
-> To call `UDBus::Type<...>::destroyComplex`, you can use the `.` syntax. For example, if we have `UDBus::Type<...> t;` we can use `t.destroyComplex(array);`. Alternatively, you can use the `::` syntax to silence linter warnings, caused by using the `.` syntax on a static member like this: `decltype(t)::destroyComplex(array)`.
+> To call `UDBus::Type<...>::destroyComplex`, you can use the `.` syntax. For example, if we have `UDBus::Type<...> t;`, we can use `t.destroyComplex(array);`. Alternatively, you can use the `::` syntax to silence linter warnings caused by using the `.` syntax on a static member, like this: `decltype(t)::destroyComplex(array)`.
 
 ### Arrays and dictionaries of variants
 To be able to parse an array or dictionary of variants, you need to provide a template. To do that, use the `UDBus::associateWithVariant` function:
@@ -198,7 +198,7 @@ auto type = UDBus::Type
 > The number of fields of the schema and the data received over the dbus bus should still match when `UDBus::ignore()` is called as the last variable of the `Type<...>` instance.
 
 ### Bumping the size of a type
-Types should always have more than 2 types in the variadic list, however you may have a situation where you want to parse only 1 item. To do that, you can use the `UDBus::bump` utility function to bump the size of the `Type<...>` structure.
+Types should always have more than 2 types in the variadic list; however, you may have a situation where you want to parse only 1 item. To do that, you can use the `UDBus::bump` utility function to bump the size of the `Type<...>` structure.
 
 For example:
 ```cpp
@@ -223,7 +223,7 @@ Once you're done with using the schema, you can free it using the `UDBus::Type::
 > There is currently no way to cleanly free all data using the destructor of the type structure. Deallocation has to be done manually!
 
 > [!TIP]
-> To call `UDBus::Type<...>::destroy`, you can use the `.` syntax. For example, if we have `UDBus::Type<...> t;` we can use `t.destroy(t);`. Alternatively, you can use the `::` syntax to silence linter warnings, caused by using the `.` syntax on a static member like this: `decltype(t)::destroy(t)`.
+> To call `UDBus::Type<...>::destroy`, you can use the `.` syntax. For example, if we have `UDBus::Type<...> t;`, we can use `t.destroy(t);`. Alternatively, you can use the `::` syntax to silence linter warnings caused by using the `.` syntax on a static member, like this: `decltype(t)::destroy(t)`.
 
 ## Parsing a generic message
 You can also parse a generic message in the same way using the `UDBus::Message::handleMessage` member function. It looks like this:
@@ -234,10 +234,10 @@ MessageGetResult handleMessage(Type<T, T2...>& t, UDBus::Iterator* iterator = nu
 The first argument is the required data schema. The second argument is an optional pointer to an iterator. Provide a valid pointer if you're parsing a part of an existing message.
 
 > [!CAUTION]
-> The iterator pointer should be null only when you intend to wipe the current message's entire parsing state for the purpose of parsing an 
+> The iterator pointer should be null only when you intend to wipe the current message's entire parsing state for the purpose of parsing an
 > entire message from the beginning.
 >
-> So for example, if you're parsing a variant type as part of an existing message you should always provide the current iterator you get from > the `parse` callback as an argument to the `handleMessage` function. Otherwise bad things will happen.
+> So, for example, if you're parsing a variant type as part of an existing message, you should always provide the current iterator you get from the `parse` callback as an argument to the `handleMessage` function. Otherwise, bad things will happen.
 
 ## Error handling
 The `UDBus::Message::handleMethodCall` function returns an enum of type `UDBus::MessageGetResult`, which looks like this:
@@ -296,7 +296,7 @@ if (it.get_arg_type() == DBUS_TYPE_ARRAY)
 }
 ```
 > [!CAUTION]
-> Calling `setGet` with the last argument being `true` should only be done when you're parsing the whole data tree. If you're parsing manually with a provided parent iterator(mostly when parsing `Variant` types), you SHOULD ALWAYS call it with `false`.
+> Calling `setGet` with the last argument being `true` should only be done when you're parsing the whole data tree. If you're parsing manually with a provided parent iterator (mostly when parsing `Variant` types), you SHOULD ALWAYS call it with `false`.
 
 # Example application
 Here is the source code to an example demo application:
@@ -495,7 +495,7 @@ int main()
     return deserialise();
 }
 ```
-When you run this application you can test it by sending a message using the following command:
+When you run this application, you can test it by sending a message using the following command:
 ```
 user $ gdbus call --session --dest org.test.Test --object-path /org/test/Test --method org.test.Test.Test --timeout=1 1 true "Hello, World!" "(([1,2,3,4],{'Key 1':<1>,'Key 2':<'Value 2'>,'Key 3':<(1, true, 0.5)>}),0.75,5)"
 ```

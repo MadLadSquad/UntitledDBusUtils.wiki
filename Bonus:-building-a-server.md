@@ -1,4 +1,4 @@
-Building a server is easy, simply connect to the specified bus, request a name and create an infinite loop where you poll for events. Example:
+Building a server is easy: simply connect to the specified bus, request a name and create an infinite loop where you poll for events. Example:
 ```cpp
 UDBus::Connection connection{};
 UDBus::Error error{};
@@ -24,7 +24,7 @@ while (true)
     if (!message.is_valid())
         continue;
 
-    // Call any mesage parsing code here
+    // Call any message parsing code here
 
     message.unref();
 }
