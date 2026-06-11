@@ -207,8 +207,9 @@ dbus_uint32_t a = 0;
 udbus_bool_t bt = true; // Note the custom type
 std::vector<char*> actions = { (char*)"default" };
 const char* test = "test";
+double expire = 2.56;
 
-message << a << bt << test << actions;
+builder << a << bt << test << actions;
 ```
 
 > [!CAUTION]
@@ -217,7 +218,7 @@ message << a << bt << test << actions;
 ## Appending structures
 We also allow appending structures using stream modifiers. Example code:
 ```cpp
-message << UDBus::BeginStruct 
+builder << UDBus::BeginStruct 
             << a 
             << bt 
             << test 
@@ -232,7 +233,7 @@ Note that you can easily nest structs.
 ## Appending variants
 You can also append variants using stream modifiers. Example code:
 ```cpp
-message << UDBus::BeginStruct 
+builder << UDBus::BeginStruct 
             << a 
             << bt 
             << test 
@@ -367,7 +368,7 @@ pending.block();
 
 UDBus::Message reply;
 reply.pending_call_steal_reply(pending);
-if (reply.get_type() == DBUS_MESSAGE_TYPE_ERROR
+if (reply.get_type() == DBUS_MESSAGE_TYPE_ERROR)
 {
     std::cout << reply.get_error_name() << std::endl;
     return 2;

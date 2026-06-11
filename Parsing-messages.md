@@ -291,7 +291,7 @@ if (it.get_arg_type() == DBUS_TYPE_ARRAY)
             sessionID = id;
             break;
         }
-         arrayIt.next();
+        arrayIt.next();
     }
 }
 ```
